@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 const SITE_BASE = "https://bluedino.kr";
 
@@ -46,16 +46,30 @@ function copy(text: string, onDone: () => void) {
   onDone();
 }
 
+// Native share availability is a browser capability. Use a stable server
+// snapshot during hydration and read the actual capability on the client.
+function subscribeToNativeShare() {
+  return () => undefined;
+}
+
+function getNativeShareSnapshot() {
+  return typeof navigator !== "undefined" && typeof navigator.share === "function";
+}
+
+function getServerNativeShareSnapshot() {
+  return false;
+}
+
 export default function ShareAndCite({ url, title, category }: ShareAndCiteProps) {
   const absoluteUrl = useMemo(() => buildAbsoluteUrl(url), [url]);
   const encodedUrl = useMemo(() => encodeURIComponent(absoluteUrl), [absoluteUrl]);
   const encodedTitle = useMemo(() => encodeURIComponent(title), [title]);
   const [copied, setCopied] = useState(false);
-  const [canNativeShare, setCanNativeShare] = useState(false);
-
-  useEffect(() => {
-    setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
-  }, []);
+  const canNativeShare = useSyncExternalStore(
+    subscribeToNativeShare,
+    getNativeShareSnapshot,
+    getServerNativeShareSnapshot,
+  );
 
   useEffect(() => {
     if (!copied) return;

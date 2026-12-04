@@ -1,0 +1,55 @@
+name: BlueDino maintenance validation
+
+on:
+  push:
+    branches:
+      - ops/maintenance-staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bluedino-maintenance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Preflight, content, lint, build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SITE_URL: https://bluedino.kr
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Validate exact staging checkout
+        run: |
+          git switch --create ops/maintenance-staging
+          node scripts/maintenance-preflight.mjs
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Content quality
+        run: npm run check:content
+      - name: Lint
+        run: npm run lint
+      - name: Build without deployment
+        run: npm run build
+      - name: Check generated routes, RSS and sitemap
+        shell: bash
+        run: |
+          log_dir=$(mktemp -d)
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 4313 >"$log_dir/next.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          if ! python3 scripts/check-maintenance-smoke.py; then
+            cat "$log_dir/next.log"
+            exit 1
+          fi
