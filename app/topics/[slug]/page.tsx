@@ -3,6 +3,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { notFound } from "next/navigation";
 import ExpandableCard from "@/components/common/ExpandableCard";
+import CashInterestComparison from "@/components/explore/CashInterestComparison";
 import DetailPriorityPanel from "@/components/common/DetailPriorityPanel";
 import ShareAndCite from "@/components/share/ShareAndCite";
 import PageTrustFooter from "@/components/trust/PageTrustFooter";
@@ -19,11 +20,11 @@ const bundleUserCopy: Record<
 > = {
   "cma-parking-cash": {
     metaDescription:
-      "CMA 이자 계산기와 파킹통장 금리 계산기로 예치금별 하루·월 이자, 우대금리 한도와 두 계좌의 차이를 함께 확인하세요.",
+      "같은 예치금과 보유 일수로 CMA와 파킹통장의 세전·세후 예상액을 비교하세요. 파킹통장 우대금리 한도와 초과분 금리도 반영합니다.",
     summary:
-      "CMA와 파킹통장은 모두 단기 여유자금을 맡길 때 많이 찾지만, 실제 비교는 광고 금리보다 내 예치금에 적용되는 세후 이자에서 시작해야 합니다. 먼저 계산기로 예상 이자를 확인한 뒤 필요하면 계좌 조건과 주의사항을 함께 살펴보세요.",
+      "같은 금액을 같은 기간 동안 맡겼을 때 두 계좌의 세후 예상액이 얼마나 다른지 확인하세요.",
     userNeed:
-      "예치할 금액을 기준으로 하루·월 이자와 우대금리 한도 초과 시 차이를 먼저 확인해보세요.",
+      "파킹통장의 우대금리 한도를 넘는 금액에는 별도 금리를 적용할 수 있어요.",
   },
   "dividend-cashflow": {
     metaDescription:
@@ -72,7 +73,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const copy = getBundleCopy(bundle);
 
   return {
-    title: bundle.metaTitle,
+    title: { absolute: bundle.metaTitle },
     description: copy.metaDescription,
     keywords: bundle.keywords,
     alternates: { canonical: `/topics/${bundle.slug}` },
@@ -107,7 +108,7 @@ export default async function ContentBundlePage({ params }: PageProps) {
     headline: bundle.title,
     description: copy.metaDescription,
     inLanguage: "ko-KR",
-    datePublished: bundle.updatedAt,
+    datePublished: bundle.publishedAt ?? bundle.updatedAt,
     dateModified: bundle.updatedAt,
     author: { "@type": "Organization", name: "BlueDino", url: `${BASE_URL}/info/etc/about` },
     publisher: { "@type": "Organization", name: "BlueDino", url: BASE_URL },
@@ -164,16 +165,16 @@ export default async function ContentBundlePage({ params }: PageProps) {
           <h1 className="bd-title-xl mt-4">{bundle.title}</h1>
           <p className="bd-text-main mt-4">{copy.summary}</p>
           <p className="bd-text-sub mt-4">{copy.userNeed}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          {bundle.slug !== "cma-parking-cash" ? <div className="mt-5 flex flex-wrap gap-2">
             {bundle.keywords.slice(0, 5).map((keyword) => (
               <span key={keyword} className="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-100">
                 {keyword}
               </span>
             ))}
-          </div>
+          </div> : null}
         </section>
 
-        <DetailPriorityPanel
+        {bundle.slug === "cma-parking-cash" ? <CashInterestComparison /> : <DetailPriorityPanel
           eyebrow={bundle.badge}
           title="먼저 이렇게 보세요"
           summary={bundle.firstStep}
@@ -191,7 +192,7 @@ export default async function ContentBundlePage({ params }: PageProps) {
               value: "결정 기준과 자주 묻는 질문은 아래에서 필요할 때 펼쳐 확인하세요.",
             },
           ]}
-        />
+        />}
 
         {bundle.sections.map((section) => (
           <section key={section.title} className="bd-card bd-card-padding">

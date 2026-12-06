@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getEtfRankings, isFmpConfigured } from "@/lib/etf/fmp";
+import { getEtfRankings } from "@/lib/etf/fmp";
+import { ETF_SYMBOLS } from "@/lib/etf/universe";
 import { EmptyState, formatCurrency, formatPercent, InfoNotice, NavPills, PageHero, StatBox } from "@/components/etf/EtfUi";
 
 export const metadata: Metadata = {
@@ -24,30 +25,15 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function EtfRankingPage() {
-  if (!isFmpConfigured()) {
-    return (
-      <div className="bd-page">
-        <div className="bd-container space-y-8">
-          <PageHero
-            badge="ETF 순위 비교"
-            title="ETF 순위"
-            description="주요 ETF의 배당수익률, 운용보수, 자산규모를 한눈에 비교할 수 있는 ETF 순위 메뉴입니다."
-            actions={<NavPills />}
-          />
-          <InfoNotice>현재 ETF 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.</InfoNotice>
-        </div>
-      </div>
-    );
-  }
-
-  let rows: Awaited<ReturnType<typeof getEtfRankings>> = [];
-
+  let data: Awaited<ReturnType<typeof getEtfRankings>> = { rows: [], trackedCount: ETF_SYMBOLS.length };
   try {
-    rows = await getEtfRankings();
-  } catch (error) {
-    console.error("ETF rankings load failed", error);
+    data = await getEtfRankings();
+  } catch {
+    console.error("ETF rankings load failed");
   }
-  const top = rows[0];
+  const { rows, trackedCount } = data;
+  const rankedCount = rows.filter((row) => row.rank !== null).length;
+  const leaders = rows.filter((row) => row.rank === 1);
 
   return (
     <div className="bd-page">
@@ -60,17 +46,17 @@ export default async function EtfRankingPage() {
         />
 
         <section className="grid gap-4 md:grid-cols-3">
-          <StatBox label="추적 ETF" value={`${rows.length}개`} sub="대표 ETF 유니버스 기반" />
-          <StatBox label="비교 기준" value="수익률·비용" sub="배당수익률과 운용보수 참고" />
-          <StatBox label="현재 1위" value={top?.symbol ?? "-"} sub={top?.displayName ?? "데이터 없음"} />
+          <StatBox label="추적 ETF" value={`${trackedCount}개`} sub="대표 ETF 유니버스 기반" />
+          <StatBox label="순위 집계" value={`${rankedCount} / ${trackedCount}개`} sub="세 지표가 모두 확인된 ETF" />
+          <StatBox label={leaders.length === 0 ? "순위 상태" : leaders.length > 1 ? "집계 공동 1위" : "집계 1위"} value={leaders.length ? leaders.map((row) => row.symbol).join(" · ") : "집계 불가"} sub={leaders.length ? "확인된 ETF만 비교" : "순위에 필요한 값이 부족합니다"} />
         </section>
 
         <InfoNotice>
-          순위 점수는 배당수익률, 자산규모(AUM), 운용보수를 함께 반영한 내부 참고용 지표입니다. 실제 투자 판단보다는 빠른 비교와 탐색을 위한 용도로 활용하세요.
+          순위 점수는 배당수익률, 자산규모(AUM), 운용보수를 함께 반영한 내부 참고용 지표입니다. 세 지표 중 하나라도 확인되지 않으면 순위와 점수를 표시하지 않습니다. 일부 종목만 집계된 경우 전체 순위를 의미하지 않습니다.
         </InfoNotice>
 
         {rows.length === 0 ? (
-          <EmptyState title="표시할 ETF 데이터가 없습니다" description="현재 ETF 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요." />
+          <EmptyState title="ETF 데이터를 불러올 수 없습니다" description="현재 가격·배당수익률·운용보수·자산규모를 확인할 수 없습니다. 이 상태에서는 순위를 매기지 않습니다." />
         ) : (
           <section className="bd-card-soft overflow-hidden">
             <div className="overflow-x-auto">
@@ -89,22 +75,22 @@ export default async function EtfRankingPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row, index) => (
+                  {rows.map((row) => (
                     <tr key={row.symbol} className="border-t border-slate-800 bg-slate-900/70 hover:bg-slate-900">
-                      <td className="px-4 py-4 font-semibold text-white">#{index + 1}</td>
+                      <td className="px-4 py-4 font-semibold text-white">{row.rank === null ? "미집계" : `#${row.rank}`}</td>
                       <td className="px-4 py-4">
                         <div className="font-semibold text-white">{row.symbol}</div>
                         <div className="text-xs text-slate-400">{row.displayName}</div>
                       </td>
                       <td className="px-4 py-4 text-slate-300">{row.category}</td>
                       <td className="px-4 py-4">{formatCurrency(row.price)}</td>
-                      <td className={`px-4 py-4 font-medium ${row.changePercent !== null && row.changePercent >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                      <td className={`px-4 py-4 font-medium ${row.changePercent === null ? "text-slate-400" : row.changePercent >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
                         {formatPercent(row.changePercent)}
                       </td>
                       <td className="px-4 py-4">{formatPercent(row.dividendYieldPercent)}</td>
                       <td className="px-4 py-4">{formatPercent(row.expenseRatioPercent)}</td>
                       <td className="px-4 py-4">{formatCurrency(row.assetsUnderManagement, true)}</td>
-                      <td className="px-4 py-4 font-semibold text-cyan-300">{row.score.toFixed(2)}</td>
+                      <td className="px-4 py-4 font-semibold text-cyan-300">{row.score?.toFixed(2) ?? "-"}</td>
                     </tr>
                   ))}
                 </tbody>

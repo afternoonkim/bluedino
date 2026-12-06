@@ -88,29 +88,9 @@ export default function TaggedList({
           <h2 className="bd-title-md">{title}</h2>
           {description ? <p className="bd-text-sub mt-2 max-w-3xl">{description}</p> : null}
         </div>
-        <div className="text-[12px] text-slate-400 md:text-sm">
+        <div role="status" className="text-[12px] text-slate-400 md:text-sm">
           {countLabel} {filteredItems.length.toLocaleString("ko-KR")}개 / 전체 {normalizedItems.length.toLocaleString("ko-KR")}개
         </div>
-      </div>
-
-      <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {tags.map((tag) => {
-          const active = activeTag === tag;
-          return (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => setActiveTag(tag)}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition md:px-3.5 md:py-2 md:text-sm ${
-                active
-                  ? "border-blue-300/20 bg-[#1E3A5F] text-slate-100"
-                  : "border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-600 hover:text-white"
-              }`}
-            >
-              {tag}
-            </button>
-          );
-        })}
       </div>
 
       {showSearch ? (
@@ -125,6 +105,27 @@ export default function TaggedList({
           />
         </div>
       ) : null}
+
+      <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {tags.map((tag) => {
+          const active = activeTag === tag;
+          return (
+            <button
+              key={tag}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setActiveTag(tag)}
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-semibold transition md:px-3.5 md:py-2 md:text-sm ${
+                active
+                  ? "border-blue-300/20 bg-[#1E3A5F] text-slate-100"
+                  : "border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-600 hover:text-white"
+              }`}
+            >
+              {tag}
+            </button>
+          );
+        })}
+      </div>
 
       {filteredItems.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-slate-800 bg-slate-950/50 p-5 text-sm leading-6 text-slate-400">

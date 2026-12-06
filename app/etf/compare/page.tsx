@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { getEtfCompare, isFmpConfigured } from "@/lib/etf/fmp";
+import { getEtfCompare } from "@/lib/etf/fmp";
+import { formatDividendDate, validEtfSymbol } from "@/lib/etf/integrity";
 import { ETF_OPTIONS } from "@/lib/etf/universe";
 import {
   EmptyState,
   formatCurrency,
-  formatDate,
   formatPercent,
   InfoNotice,
   NavPills,
@@ -35,99 +35,60 @@ export const dynamic = "force-dynamic";
 export default async function EtfComparePage({
   searchParams,
 }: {
-  searchParams: Promise<{ left?: string; right?: string }>;
+  searchParams: Promise<{ left?: string | string[]; right?: string | string[] }>;
 }) {
   const resolved = await searchParams;
-  const left = (resolved.left || "SCHD").toUpperCase();
-  const right = (resolved.right || "JEPI").toUpperCase();
-
-  if (!isFmpConfigured()) {
-    return (
-      <div className="bd-page">
-        <div className="bd-container space-y-8">
-          <PageHero
-            badge="ETF 비교 도구"
-            title="ETF 비교"
-            description="ETF 2개를 같은 화면에서 선택해 가격, 운용보수, 자산규모, 보유종목을 비교할 수 있는 메뉴입니다."
-            actions={<NavPills />}
-          />
-          <InfoNotice>
-            현재 ETF 비교 데이터를 불러올 수 없습니다.
-            잠시 후 다시 시도해 주세요.
-          </InfoNotice>
-        </div>
-      </div>
-    );
-  }
+  const left = validEtfSymbol(resolved.left) ?? "SCHD";
+  const right = validEtfSymbol(resolved.right) ?? "JEPI";
+  const choices = (selected: string) => ETF_OPTIONS.some((item) => item.value === selected)
+    ? ETF_OPTIONS : [...ETF_OPTIONS, { value: selected, label: selected }];
 
   let compareData: Awaited<ReturnType<typeof getEtfCompare>> | null = null;
-
   try {
     compareData = await getEtfCompare(left, right);
-  } catch (error) {
-    console.error("ETF compare load failed", error);
+  } catch {
+    console.error("ETF compare load failed");
   }
 
-  if (!compareData) {
-    return (
-      <div className="bd-page">
-        <div className="bd-container space-y-8">
-          <PageHero
-            badge="ETF 비교 도구"
-            title="ETF 비교"
-            description="ETF 2개를 같은 화면에서 비교하는 메뉴입니다."
-            actions={<NavPills />}
-          />
-          <InfoNotice>
-            현재 ETF 비교 데이터를 불러올 수 없습니다.
-            잠시 후 다시 시도해 주세요.
-          </InfoNotice>
-        </div>
-      </div>
-    );
-  }
-
-  const leftData = compareData.left;
-  const rightData = compareData.right;
+  const leftData = compareData?.left;
+  const rightData = compareData?.right;
+  const hasComparisonValues = [leftData, rightData].some((side) =>
+    side && (side.topHoldings.length > 0 || side.dividendEvents.length > 0 ||
+      side.quote?.price !== undefined || side.quote?.changesPercentage !== undefined ||
+      side.info?.expenseRatio !== undefined || side.info?.assetsUnderManagement !== undefined ||
+      side.info?.avgVolume !== undefined || side.info?.inceptionDate !== undefined ||
+      side.info?.description !== undefined));
 
   const metrics = [
     {
       label: "현재 가격",
-      left: formatCurrency(leftData.quote?.price),
-      right: formatCurrency(rightData.quote?.price),
+      left: formatCurrency(leftData?.quote?.price),
+      right: formatCurrency(rightData?.quote?.price),
     },
     {
       label: "1일 등락",
-      left: formatPercent(leftData.quote?.changesPercentage),
-      right: formatPercent(rightData.quote?.changesPercentage),
+      left: formatPercent(leftData?.quote?.changesPercentage),
+      right: formatPercent(rightData?.quote?.changesPercentage),
     },
     {
       label: "운용보수",
-      left: formatPercent(
-        typeof leftData.info?.expenseRatio === "number"
-          ? leftData.info.expenseRatio * (leftData.info.expenseRatio <= 1 ? 100 : 1)
-          : null
-      ),
-      right: formatPercent(
-        typeof rightData.info?.expenseRatio === "number"
-          ? rightData.info.expenseRatio * (rightData.info.expenseRatio <= 1 ? 100 : 1)
-          : null
-      ),
+      left: formatPercent(leftData?.info?.expenseRatio),
+      right: formatPercent(rightData?.info?.expenseRatio),
     },
     {
       label: "AUM",
-      left: formatCurrency(leftData.info?.assetsUnderManagement, true),
-      right: formatCurrency(rightData.info?.assetsUnderManagement, true),
+      left: formatCurrency(leftData?.info?.assetsUnderManagement, true),
+      right: formatCurrency(rightData?.info?.assetsUnderManagement, true),
     },
     {
       label: "평균 거래량",
-      left: leftData.info?.avgVolume?.toLocaleString("en-US") ?? "-",
-      right: rightData.info?.avgVolume?.toLocaleString("en-US") ?? "-",
+      left: leftData?.info?.avgVolume?.toLocaleString("en-US") ?? "-",
+      right: rightData?.info?.avgVolume?.toLocaleString("en-US") ?? "-",
     },
     {
       label: "설정일",
-      left: formatDate(leftData.info?.inceptionDate),
-      right: formatDate(rightData.info?.inceptionDate),
+      left: formatDividendDate(leftData?.info?.inceptionDate),
+      right: formatDividendDate(rightData?.info?.inceptionDate),
     },
   ];
 
@@ -137,7 +98,7 @@ export default async function EtfComparePage({
         <PageHero
           badge="ETF 비교 도구"
           title="ETF 비교"
-          description="대표 ETF 2개를 선택하면 가격, 운용보수, AUM, 상위 보유종목, 최근 배당 일정을 한 화면에서 비교할 수 있습니다."
+          description="대표 ETF 2개를 선택하면 가격, 운용보수, AUM, 상위 보유종목, 예정 배당 일정을 한 화면에서 비교할 수 있습니다."
           actions={<NavPills />}
         />
 
@@ -146,7 +107,7 @@ export default async function EtfComparePage({
             <label className="space-y-2">
               <span className="text-sm font-medium text-slate-300">왼쪽 ETF</span>
               <select name="left" defaultValue={left} className="bd-select">
-                {ETF_OPTIONS.map((item) => (
+                {choices(left).map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}
                   </option>
@@ -157,7 +118,7 @@ export default async function EtfComparePage({
             <label className="space-y-2">
               <span className="text-sm font-medium text-slate-300">오른쪽 ETF</span>
               <select name="right" defaultValue={right} className="bd-select">
-                {ETF_OPTIONS.map((item) => (
+                {choices(right).map((item) => (
                   <option key={item.value} value={item.value}>
                     {item.label}
                   </option>
@@ -173,13 +134,16 @@ export default async function EtfComparePage({
           </form>
         </section>
 
-        {!leftData.quote && !rightData.quote ? (
+        {!leftData || !rightData ? (
           <EmptyState
-            title="비교 데이터가 없습니다"
-            description="선택한 ETF 데이터가 비어 있습니다. 다른 ETF를 선택하거나 잠시 후 다시 시도해 주세요."
+            title="비교 데이터를 확인할 수 없습니다"
+            description="제공처에서 비교할 데이터를 가져오지 못했습니다. 다른 ETF를 선택하거나 잠시 후 다시 시도해 주세요."
           />
         ) : (
           <>
+            <InfoNotice>{hasComparisonValues
+              ? "확인된 값만 표시합니다. 지표의 ‘-’는 확인되지 않은 값이며 0을 뜻하지 않습니다."
+              : "현재 비교 지표를 확인할 수 없습니다. 아래 ‘-’는 확인되지 않은 값이며 0을 뜻하지 않습니다."}</InfoNotice>
             <section className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
               <article className="bd-card-soft bd-card-padding">
                 <h2 className="bd-title-md">핵심 지표 비교</h2>
@@ -209,12 +173,12 @@ export default async function EtfComparePage({
                 <h2 className="bd-title-md">비교 메모</h2>
                 <div className="mt-5 space-y-3 text-sm leading-7 text-slate-300">
                   <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-                    <span className="font-semibold text-white">{leftData.symbol}</span>는{" "}
-                    {leftData.info?.description || leftData.displayName} 중심의 ETF입니다.
+                    <span className="font-semibold text-white">{leftData.symbol}</span>
+                    <p>{leftData.info?.description || "상품 설명을 확인할 수 없습니다."}</p>
                   </div>
                   <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-                    <span className="font-semibold text-white">{rightData.symbol}</span>는{" "}
-                    {rightData.info?.description || rightData.displayName} 중심의 ETF입니다.
+                    <span className="font-semibold text-white">{rightData.symbol}</span>
+                    <p>{rightData.info?.description || "상품 설명을 확인할 수 없습니다."}</p>
                   </div>
                   <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/10 p-4 text-cyan-100">
                     두 ETF의 비용, 규모, 보유종목, 배당 일정을 나란히 비교하면
@@ -225,14 +189,14 @@ export default async function EtfComparePage({
             </section>
 
             <section className="grid gap-6 lg:grid-cols-2">
-              {[leftData, rightData].map((etf) => (
-                <article key={etf.symbol} className="bd-card-soft bd-card-padding">
+              {[leftData, rightData].map((etf, side) => (
+                <article key={`${side}-${etf.symbol}`} className="bd-card-soft bd-card-padding">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <span className="bd-badge">{etf.symbol}</span>
                       <h2 className="mt-3 text-2xl font-bold text-white">{etf.displayName}</h2>
                       <p className="mt-2 text-sm leading-7 text-slate-400">
-                        상위 보유종목과 최근 배당 일정을 함께 보여주는 비교 카드입니다.
+                        상위 보유종목과 예정 배당 일정을 함께 보여주는 비교 카드입니다.
                       </p>
                     </div>
                     <div className="rounded-2xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-right">
@@ -246,10 +210,11 @@ export default async function EtfComparePage({
                   <div className="mt-6 grid gap-6 md:grid-cols-2">
                     <div>
                       <h3 className="text-base font-semibold text-white">상위 보유종목</h3>
+                      {etf.holdingsState === "partial" && <p className="mt-2 text-sm text-slate-400">확인된 보유종목만 표시합니다.</p>}
                       <div className="mt-3 space-y-2">
                         {etf.topHoldings.length === 0 ? (
                           <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-400">
-                            보유종목 데이터가 없습니다.
+                            {etf.holdingsState === "available" ? "제공처에 공개된 보유종목을 찾지 못했습니다." : "보유종목을 확인할 수 없습니다."}
                           </div>
                         ) : (
                           etf.topHoldings.map((holding, index) => (
@@ -273,11 +238,12 @@ export default async function EtfComparePage({
                     </div>
 
                     <div>
-                      <h3 className="text-base font-semibold text-white">최근 배당 일정</h3>
+                      <h3 className="text-base font-semibold text-white">예정 배당 일정</h3>
+                      {compareData?.calendarState === "partial" && etf.dividendEvents.length > 0 && <p className="mt-2 text-sm text-slate-400">확인된 일정만 표시합니다.</p>}
                       <div className="mt-3 space-y-2">
                         {etf.dividendEvents.length === 0 ? (
                           <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-400">
-                            최근 배당 일정이 없습니다.
+                            {compareData?.calendarState === "available" ? "조회된 예정 배당 일정이 없습니다. 향후 배당이 없다는 의미는 아닙니다." : "예정 배당 일정을 확인할 수 없습니다."}
                           </div>
                         ) : (
                           etf.dividendEvents.map((event, index) => (
@@ -287,13 +253,13 @@ export default async function EtfComparePage({
                             >
                               <div className="flex items-center justify-between gap-3">
                                 <span className="font-semibold text-white">
-                                  배당락일 {formatDate(event.date)}
+                                  배당락일 {formatDividendDate(event.date)}
                                 </span>
                                 <span className="text-cyan-300">{event.frequency || "-"}</span>
                               </div>
                               <div className="mt-2 text-slate-400">
-                                지급일 {formatDate(event.paymentDate)} · 배당금{" "}
-                                {event.dividend ? `$${event.dividend.toFixed(3)}` : "-"}
+                                지급일 {formatDividendDate(event.paymentDate)} · 배당금{" "}
+                                {event.dividend !== undefined ? `$${event.dividend.toFixed(3)}` : "-"}
                               </div>
                             </div>
                           ))
