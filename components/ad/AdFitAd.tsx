@@ -135,7 +135,7 @@ export default function AdFitAd({
     frameId = window.requestAnimationFrame(() => {
       const host = section ?? container;
 
-      // CSS로 숨겨진 반응형 광고 영역은 AdFit 요청 자체를 만들지 않습니다.
+      // Do not request an ad for a hidden responsive slot.
       if (host.getClientRects().length === 0) return;
 
       if (hasSameAdUnitOutsideCurrent(resolvedUnit, container)) {

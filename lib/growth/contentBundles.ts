@@ -24,6 +24,7 @@ export type ContentBundle = {
   sections: ContentBundleSection[];
   checklist: string[];
   faqs: { question: string; answer: string }[];
+  publishedAt?: string;
   updatedAt: string;
 };
 
@@ -83,10 +84,11 @@ export const contentBundles: ContentBundle[] = [
       {
         question: "CMA 이자 계산기와 파킹통장 계산기를 둘 다 써야 하나요?",
         answer:
-          "금액이 크지 않다면 차이가 작을 수 있지만, 우대금리 한도가 있거나 보관 기간이 길어지면 결과가 달라질 수 있습니다. 같은 금액을 두 계산기에 넣어보면 비교가 빠릅니다.",
+          "위 비교 계산기에 예치금과 보유 일수를 한 번만 넣으면 두 상품의 예상액을 볼 수 있어요. 보유 일수가 달라지거나 우대 한도를 넘으면 차이도 달라질 수 있어요.",
       },
     ],
-    updatedAt: "2026-07-05",
+    publishedAt: "2026-07-05",
+    updatedAt: "2026-12-06",
   },
   {
     slug: "dividend-cashflow",

@@ -103,7 +103,8 @@ function defaultRelatedGuides(title: string) {
       { label: "주택담보대출 질문 가이드", href: "/finance/mortgage-loan" },
     ];
   }
-  if (title.includes("CMA")) return [{ label: "CMA 계좌 선택 기준", href: "/finance/cma" }, { label: "파킹통장과 비교하기", href: "/finance/parking" }];
+  if (title.includes("CMA")) return [{ label: "CMA 계좌 선택 기준", href: "/finance/cma" }, { label: "CMA와 파킹통장 이자 비교", href: "/topics/cma-parking-cash#interest-comparison" }];
+  if (title.includes("파킹통장")) return [{ label: "파킹통장 질문 가이드", href: "/finance/parking" }, { label: "CMA와 파킹통장 이자 비교", href: "/topics/cma-parking-cash#interest-comparison" }];
   if (title.includes("ISA")) return [{ label: "ISA 질문 가이드", href: "/finance/isa" }, { label: "계좌별 세금 구조", href: "/info/investment/account-tax" }];
   if (title.includes("IRP") || title.includes("연금")) return [{ label: "IRP 질문 가이드", href: "/finance/irp" }, { label: "연금저축 질문 가이드", href: "/finance/pension" }, { label: "은퇴 현금흐름 전략", href: "/info/strategy/retirement-income" }];
   if (title.includes("배당")) return [{ label: "배당 투자 기초", href: "/info/guide/dividend-basics" }, { label: "배당 전략", href: "/info/strategy/dividend" }];

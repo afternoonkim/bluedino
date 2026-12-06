@@ -1,3 +1,5 @@
+import { policyReviewedOn } from "@/lib/finance/policyReviews";
+import { youthFutureSavingsUpdate } from "@/lib/finance/youthFutureSavings";
 import type { MetadataRoute } from "next";
 import { getFinanceEntry } from "@/lib/finance/content";
 import { getIndexableFinanceRoutes } from "@/lib/finance/indexing";
@@ -24,7 +26,7 @@ const DEFAULT_UPDATED_AT = "2026-05-17";
 const STATIC_ROUTE_UPDATED_AT: Record<string, string> = {
   "/": "2026-10-18",
   "/finance": "2026-05-17",
-  "/finance/events": "2026-10-23",
+  "/finance/events": "2026-12-06",
   "/cal": "2026-10-18",
   "/info": "2026-05-17",
   "/topics": "2026-07-05",
@@ -34,13 +36,14 @@ const STATIC_ROUTE_UPDATED_AT: Record<string, string> = {
   "/cal/loan-refinance-saving": "2026-10-29",
   "/cal/fire": "2026-10-11",
   "/cal/compound": "2026-10-11",
-  "/cal/dsr": "2026-10-31",
+  "/cal/dsr": policyReviewedOn,
   "/cal/irp-tax-credit": "2026-10-09",
   "/cal/pension-tax-credit": "2026-10-09",
-  "/cal/youth-future-savings": "2026-10-18",
+  "/cal/youth-future-savings": youthFutureSavingsUpdate.verifiedAt,
+  "/cal/youth-leap-account": policyReviewedOn,
   "/cal/calculator": "2026-10-28",
   "/cal/ltv": "2026-11-02",
-  "/cal/isa-tax-savings": "2026-10-11",
+  "/cal/isa-tax-savings": policyReviewedOn,
   "/cal/parking-account": "2026-11-03",
   "/cal/cma-interest": "2026-10-22",
   "/cal/deposit-interest": "2026-10-24",

@@ -51,11 +51,6 @@ export default function ShareAndCite({ url, title, category }: ShareAndCiteProps
   const encodedUrl = useMemo(() => encodeURIComponent(absoluteUrl), [absoluteUrl]);
   const encodedTitle = useMemo(() => encodeURIComponent(title), [title]);
   const [copied, setCopied] = useState(false);
-  const [canNativeShare, setCanNativeShare] = useState(false);
-
-  useEffect(() => {
-    setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
-  }, []);
 
   useEffect(() => {
     if (!copied) return;
@@ -64,7 +59,7 @@ export default function ShareAndCite({ url, title, category }: ShareAndCiteProps
   }, [copied]);
 
   const handleShare = async () => {
-    if (canNativeShare) {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({ title, url: absoluteUrl });
         return;
@@ -95,7 +90,7 @@ export default function ShareAndCite({ url, title, category }: ShareAndCiteProps
             {copied ? "복사됨" : "링크 복사"}
           </button>
           <button type="button" onClick={handleShare} className="bd-button-primary min-h-9 px-3 py-2 text-xs">
-            {canNativeShare ? "공유" : "복사"}
+            공유
           </button>
         </div>
       </div>

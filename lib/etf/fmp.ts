@@ -1,57 +1,47 @@
 import { unstable_cache } from "next/cache";
+import {
+  decodeSource, etfScore, finiteNumber, isRecord, nonNegativeNumber, rankEtfRows, upcomingWindow,
+  unavailable, usefulText, validDateOnly, validEtfSymbol, type Source,
+} from "./integrity";
 import { ETF_SYMBOLS, getUniverseItem } from "./universe";
 
-const API_KEY = process.env.FMP_API_KEY;
 const BASE_URL = "https://financialmodelingprep.com/stable";
 const CACHE_WINDOW_SECONDS = 60 * 60 * 6;
 
-export type EtfQuote = {
-  symbol: string;
+type EtfQuote = {
   name?: string;
   price?: number;
   changesPercentage?: number;
-  marketCap?: number;
-  volume?: number;
-  exchange?: string;
-  yearHigh?: number;
-  yearLow?: number;
   dividendYield?: number;
 };
 
-export type EtfInfo = {
-  symbol: string;
+type EtfInfo = {
   name?: string;
   expenseRatio?: number;
   assetsUnderManagement?: number;
   avgVolume?: number;
   description?: string;
-  domicile?: string;
   inceptionDate?: string;
-  issuer?: string;
-  holdingsCount?: number;
   dividendYield?: number;
 };
 
-export type EtfHolding = {
+type EtfHolding = {
   asset?: string;
   name?: string;
-  weightPercentage?: number;
-  sharesNumber?: number;
+  weightPercentage: number;
 };
 
-export type DividendEvent = {
+type DividendEvent = {
   symbol: string;
-  date?: string;
+  date: string;
   recordDate?: string;
   paymentDate?: string;
-  declarationDate?: string;
   dividend?: number;
-  adjDividend?: number;
   yield?: number;
   frequency?: string;
 };
 
-export type EtfRankingRow = {
+type EtfRankingRow = {
   symbol: string;
   displayName: string;
   category: string;
@@ -60,263 +50,196 @@ export type EtfRankingRow = {
   dividendYieldPercent: number | null;
   expenseRatioPercent: number | null;
   assetsUnderManagement: number | null;
-  score: number;
+  score: number | null;
 };
 
-export type CompareEtfResult = {
-  symbol: string;
-  displayName: string;
-  quote: EtfQuote | null;
-  info: EtfInfo | null;
-  topHoldings: EtfHolding[];
-  dividendEvents: DividendEvent[];
-};
-
-function hasApiKey() {
-  return Boolean(API_KEY);
+export function isFmpConfigured() {
+  return Boolean(process.env.FMP_API_KEY?.trim());
 }
 
-async function safeFetchFmp<T>(
-  path: string,
-  params: Record<string, string> = {},
-  fallback: T
-): Promise<T> {
-  if (!API_KEY) {
-    return fallback;
-  }
-
+async function fetchFmp(path: string, params: Record<string, string> = {}): Promise<unknown> {
+  const key = process.env.FMP_API_KEY?.trim();
+  if (!key) return null;
   try {
     const url = new URL(`${BASE_URL}${path}`);
-    Object.entries(params).forEach(([key, value]) => {
-      if (value) url.searchParams.set(key, value);
-    });
-    url.searchParams.set("apikey", API_KEY);
-
-    const response = await fetch(url.toString(), {
+    Object.entries(params).forEach(([name, value]) => url.searchParams.set(name, value));
+    url.searchParams.set("apikey", key);
+    const response = await fetch(url, {
       headers: { accept: "application/json" },
       cache: "no-store",
+      signal: AbortSignal.timeout(8000),
     });
-
     if (!response.ok) {
-      if (response.status === 429) {
-        console.warn(`[FMP 429] ${path} ${JSON.stringify(params)}`);
-        return fallback;
-      }
-
-      console.warn(`[FMP ERROR] ${response.status} ${response.statusText} - ${path}`);
-      return fallback;
+      console.warn(`[FMP] ${path} returned HTTP ${response.status}`);
+      return null;
     }
-
-    return (await response.json()) as T;
-  } catch (error) {
-    console.warn(`[FMP FETCH FAILED] ${path}`, error);
-    return fallback;
+    return (await response.json()) as unknown;
+  } catch {
+    // Do not log fetch error objects: request URLs may contain the API key.
+    console.warn(`[FMP] ${path} request or response failed`);
+    return null;
   }
 }
 
 const getCachedBatchQuotes = unstable_cache(
   async (symbols: string[]) => {
-    if (!hasApiKey()) return [] as EtfQuote[];
-    return safeFetchFmp<EtfQuote[]>("/batch-quote", { symbols: symbols.join(",") }, []);
+    const records = await fetchFmp("/batch-quote", { symbols: symbols.join(",") });
+    return decodeSource(records, (record): (EtfQuote & { symbol: string }) | undefined => {
+      if (!isRecord(record)) return;
+      const symbol = validEtfSymbol(record.symbol);
+      if (!symbol) return;
+      const price = nonNegativeNumber(record.price);
+      return {
+        symbol, name: usefulText(record.name),
+        price: price !== undefined && price > 0 ? price : undefined,
+        changesPercentage: finiteNumber(record.changesPercentage),
+        dividendYield: nonNegativeNumber(record.dividendYield),
+      };
+    }).data;
   },
-  ["fmp-etf-batch-quotes"],
+  ["fmp-etf-batch-quotes-v2"],
   { revalidate: CACHE_WINDOW_SECONDS }
 );
 
 const getCachedEtfInfo = unstable_cache(
-  async (symbol: string) => {
-    if (!hasApiKey()) return null as EtfInfo | null;
-    const response = await safeFetchFmp<EtfInfo[] | EtfInfo | null>(
-      "/etf/info",
-      { symbol },
-      null
-    );
-
-    if (!response) return null;
-    if (Array.isArray(response)) return response[0] ?? null;
-    return response ?? null;
+  async (symbol: string): Promise<EtfInfo | null> => {
+    const response = await fetchFmp("/etf/info", { symbol });
+    const records = Array.isArray(response) ? response : [response];
+    const record = records.find((item) =>
+      isRecord(item) && usefulText(item.symbol)?.toUpperCase() === symbol);
+    if (!isRecord(record)) return null;
+    return {
+      name: usefulText(record.name),
+      // FMP's stable ETF information endpoint supplies percentage points.
+      // Example: SPY expenseRatio 0.09 means 0.09%, not 9%.
+      expenseRatio: nonNegativeNumber(record.expenseRatio),
+      assetsUnderManagement: nonNegativeNumber(record.assetsUnderManagement),
+      avgVolume: nonNegativeNumber(record.avgVolume),
+      description: usefulText(record.description),
+      inceptionDate: validDateOnly(record.inceptionDate),
+      dividendYield: nonNegativeNumber(record.dividendYield),
+    };
   },
-  ["fmp-etf-info"],
+  ["fmp-etf-info-v2"],
   { revalidate: CACHE_WINDOW_SECONDS }
 );
 
 const getCachedEtfHoldings = unstable_cache(
-  async (symbol: string) => {
-    if (!hasApiKey()) return [] as EtfHolding[];
-    const response = await safeFetchFmp<EtfHolding[] | { holdings?: EtfHolding[] }>(
-      "/etf/holdings",
-      { symbol },
-      []
-    );
-
-    if (Array.isArray(response)) return response;
-    return response.holdings ?? [];
+  async (symbol: string): Promise<Source<EtfHolding>> => {
+    const response = await fetchFmp("/etf/holdings", { symbol });
+    const records = isRecord(response) ? response.holdings : response;
+    return decodeSource(records, (record): EtfHolding | undefined => {
+      if (!isRecord(record)) return;
+      const asset = usefulText(record.asset);
+      const name = usefulText(record.name);
+      const weightPercentage = nonNegativeNumber(record.weightPercentage);
+      if (!(asset || name) || weightPercentage === undefined) return;
+      return { asset, name, weightPercentage };
+    });
   },
-  ["fmp-etf-holdings"],
+  ["fmp-etf-holdings-v2"],
   { revalidate: CACHE_WINDOW_SECONDS }
 );
 
 const getCachedDividendsCalendar = unstable_cache(
-  async () => {
-    if (!hasApiKey()) return [] as DividendEvent[];
-    return safeFetchFmp<DividendEvent[]>("/dividends-calendar", {}, []);
+  async (start: string, end: string): Promise<Source<DividendEvent>> => {
+    const records = await fetchFmp("/dividends-calendar", { from: start, to: end });
+    return decodeSource(records, (record): DividendEvent | undefined => {
+      if (!isRecord(record)) return;
+      const symbol = validEtfSymbol(record.symbol);
+      const date = validDateOnly(record.date);
+      if (!symbol || !date) return;
+      return {
+        symbol, date,
+        recordDate: validDateOnly(record.recordDate),
+        paymentDate: validDateOnly(record.paymentDate),
+        dividend: nonNegativeNumber(record.dividend),
+        yield: nonNegativeNumber(record.yield),
+        frequency: usefulText(record.frequency),
+      };
+    });
   },
-  ["fmp-dividends-calendar"],
+  ["fmp-dividends-calendar-v2"],
   { revalidate: CACHE_WINDOW_SECONDS }
 );
 
-function normalizeEtfInfo(symbol: string, info: EtfInfo | null): EtfInfo | null {
-  if (!info) return null;
-  return {
-    ...info,
-    symbol,
-    name: info.name || getUniverseItem(symbol)?.name || symbol,
-  };
-}
-
-function normalizeQuote(symbol: string, quote: EtfQuote | undefined): EtfQuote | null {
-  if (!quote) return null;
-  return {
-    ...quote,
-    symbol,
-    name: quote.name || getUniverseItem(symbol)?.name || symbol,
-  };
-}
-
-function sortDividendEvents(events: DividendEvent[]) {
-  return [...events].sort((a, b) => {
-    const left = new Date(a.date ?? 0).getTime();
-    const right = new Date(b.date ?? 0).getTime();
-    return left - right;
-  });
-}
-
 function getUpcomingEvents(events: DividendEvent[], symbol?: string) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const start = today.getTime();
-  const end = new Date(today);
-  end.setDate(today.getDate() + 90);
-
-  return sortDividendEvents(events).filter((event) => {
-    if (symbol && event.symbol !== symbol) return false;
-    const time = new Date(event.date ?? "").getTime();
-    if (!Number.isFinite(time)) return false;
-    return time >= start && time <= end.getTime();
-  });
+  const { start, end } = upcomingWindow();
+  return events
+    .filter((event) => (!symbol || event.symbol === symbol) && event.date >= start && event.date <= end)
+    .sort((left, right) => left.date.localeCompare(right.date));
 }
 
 export async function getEtfRankings(symbols: string[] = ETF_SYMBOLS) {
-  const normalized = symbols.map((item) => item.toUpperCase());
+  const normalized = [...new Set(symbols.map((item) => item.trim().toUpperCase()))];
+  if (!isFmpConfigured()) return { rows: rankEtfRows<EtfRankingRow>([]), trackedCount: normalized.length };
 
   const [quotes, infos] = await Promise.all([
     getCachedBatchQuotes(normalized),
     Promise.all(normalized.map((symbol) => getCachedEtfInfo(symbol))),
   ]);
-
-  const quoteMap = new Map(quotes.map((item) => [item.symbol, item]));
-
-  const rankingRows: EtfRankingRow[] = normalized.map((symbol, index) => {
-    const quote = normalizeQuote(symbol, quoteMap.get(symbol));
-    const info = normalizeEtfInfo(symbol, infos[index]);
-
-    const infoDividendYield = info?.dividendYield;
-    const quoteDividendYield = quote?.dividendYield;
-
-    const dividendYield = typeof infoDividendYield === "number"
-      ? infoDividendYield * 100
-      : typeof quoteDividendYield === "number"
-        ? quoteDividendYield * 100
-        : null;
-
-    const expenseRatioPercent = typeof info?.expenseRatio === "number"
-      ? info.expenseRatio * (info.expenseRatio <= 1 ? 100 : 1)
-      : null;
-
-    const aum = typeof info?.assetsUnderManagement === "number"
-      ? info.assetsUnderManagement
-      : null;
-
-    const score = Number(
-      (
-        (dividendYield ?? 0) * 9 +
-        (aum ? Math.min(aum / 1_000_000_000, 30) : 0) -
-        (expenseRatioPercent ?? 0) * 12
-      ).toFixed(2)
-    );
-
-    return {
+  const quoteMap = new Map(quotes.map((quote) => [quote.symbol, quote]));
+  const rankingRows: EtfRankingRow[] = [];
+  normalized.forEach((symbol, index) => {
+    const quote = quoteMap.get(symbol);
+    const info = infos[index];
+    const fraction = info?.dividendYield ?? quote?.dividendYield;
+    const dividendYieldPercent = finiteNumber(fraction !== undefined ? fraction * 100 : undefined) ?? null;
+    const expenseRatioPercent = info?.expenseRatio ?? null;
+    const assetsUnderManagement = info?.assetsUnderManagement ?? null;
+    const price = quote?.price ?? null;
+    const changePercent = quote?.changesPercentage ?? null;
+    if ([price, changePercent, dividendYieldPercent, expenseRatioPercent, assetsUnderManagement].every((n) => n === null)) return;
+    rankingRows.push({
       symbol,
       displayName: info?.name || quote?.name || getUniverseItem(symbol)?.name || symbol,
       category: getUniverseItem(symbol)?.category || "ETF",
-      price: quote?.price ?? null,
-      changePercent: quote?.changesPercentage ?? null,
-      dividendYieldPercent: dividendYield,
-      expenseRatioPercent,
-      assetsUnderManagement: aum,
-      score,
-    };
+      price, changePercent, dividendYieldPercent, expenseRatioPercent, assetsUnderManagement,
+      score: etfScore(dividendYieldPercent, assetsUnderManagement, expenseRatioPercent),
+    });
   });
-
-  return rankingRows.sort((a, b) => b.score - a.score);
+  return { rows: rankEtfRows(rankingRows), trackedCount: normalized.length };
 }
 
 export async function getEtfCompare(symbolA: string, symbolB: string) {
-  const [quotes, infoA, infoB, holdingsA, holdingsB, calendar] = await Promise.all([
-    getCachedBatchQuotes([symbolA, symbolB]),
-    getCachedEtfInfo(symbolA),
-    getCachedEtfInfo(symbolB),
-    getCachedEtfHoldings(symbolA),
-    getCachedEtfHoldings(symbolB),
-    getCachedDividendsCalendar(),
+  const configured = isFmpConfigured();
+  const { start, end } = upcomingWindow();
+  const symbols = [...new Set([symbolA, symbolB])];
+  const [quotes, infos, holdings, calendar] = await Promise.all([
+    configured ? getCachedBatchQuotes(symbols) : [],
+    Promise.all(symbols.map((symbol) => configured ? getCachedEtfInfo(symbol) : null)),
+    Promise.all(symbols.map((symbol) => configured ? getCachedEtfHoldings(symbol) : unavailable<EtfHolding>())),
+    configured ? getCachedDividendsCalendar(start, end) : unavailable<DividendEvent>(),
   ]);
-
-  const quoteMap = new Map(quotes.map((item) => [item.symbol, item]));
-
-  const mergeEvents = (symbol: string) => {
-    const marketEvents = getUpcomingEvents(calendar, symbol);
-    return sortDividendEvents(marketEvents).slice(-4).reverse();
+  const quoteMap = new Map(quotes.map((quote) => [quote.symbol, quote]));
+  const makeResult = (symbol: string) => {
+    const index = symbols.indexOf(symbol);
+    const info = infos[index] ?? null;
+    const quote = quoteMap.get(symbol) ?? null;
+    const stockHoldings = holdings[index];
+    return {
+      symbol,
+      displayName: info?.name || quote?.name || getUniverseItem(symbol)?.name || symbol,
+      quote,
+      info,
+      holdingsState: stockHoldings.state,
+      topHoldings: [...stockHoldings.data].sort((a, b) => b.weightPercentage - a.weightPercentage).slice(0, 10),
+      dividendEvents: getUpcomingEvents(calendar.data, symbol).slice(0, 4),
+    };
   };
-
-  const makeResult = (
-    symbol: string,
-    info: EtfInfo | null,
-    holdings: EtfHolding[]
-  ): CompareEtfResult => ({
-    symbol,
-    displayName: info?.name || quoteMap.get(symbol)?.name || getUniverseItem(symbol)?.name || symbol,
-    quote: normalizeQuote(symbol, quoteMap.get(symbol)),
-    info: normalizeEtfInfo(symbol, info),
-    topHoldings: holdings
-      .filter((item) => typeof item.weightPercentage === "number")
-      .sort((a, b) => (b.weightPercentage ?? 0) - (a.weightPercentage ?? 0))
-      .slice(0, 10),
-     dividendEvents: mergeEvents(symbol),
-  });
-
-  return {
-    left: makeResult(symbolA, infoA, holdingsA),
-    right: makeResult(symbolB, infoB, holdingsB),
-  };
+  return { left: makeResult(symbolA), right: makeResult(symbolB), calendarState: calendar.state };
 }
 
 export async function getEtfDividendCalendar(symbols: string[] = ETF_SYMBOLS) {
-  const calendar = await getCachedDividendsCalendar();
-  if (!calendar.length) return [];
-
+  const { start, end } = upcomingWindow();
+  const calendar = isFmpConfigured() ? await getCachedDividendsCalendar(start, end) : unavailable<DividendEvent>();
   const normalizedSet = new Set(symbols.map((symbol) => symbol.toUpperCase()));
-
-  const filtered = getUpcomingEvents(calendar).filter((event) =>
-    normalizedSet.has(event.symbol.toUpperCase())
-  );
-
-  return filtered.map((event) => ({
-    ...event,
-    displayName: getUniverseItem(event.symbol)?.name || event.symbol,
-    category: getUniverseItem(event.symbol)?.category || "ETF",
-  }));
-}
-
-export function isFmpConfigured() {
-  return hasApiKey();
+  const events = getUpcomingEvents(calendar.data)
+    .filter((event) => normalizedSet.has(event.symbol))
+    .map((event) => ({
+      ...event,
+      displayName: getUniverseItem(event.symbol)?.name || event.symbol,
+      category: getUniverseItem(event.symbol)?.category || "ETF",
+    }));
+  return { state: calendar.state, events };
 }

@@ -1,3 +1,5 @@
+import { policyReviewedOn } from "@/lib/finance/policyReviews";
+import { youthFutureSavingsUpdate } from "@/lib/finance/youthFutureSavings";
 import { calculatorLandingData } from "@/app/cal/components/calculatorLandingData";
 import { spotlightCompanies } from "@/lib/company-analysis/spotlightCompanies";
 import { financeCategories } from "@/lib/finance/config";
@@ -17,10 +19,12 @@ import type { CompanyAnalysisMarket } from "@/lib/company-analysis/types";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://bluedino.kr";
 const DEFAULT_UPDATED_AT = "2026-05-17";
 const CALCULATOR_UPDATED_AT: Record<string, string> = {
-  "youth-future-savings": "2026-10-18",
+  "youth-future-savings": youthFutureSavingsUpdate.verifiedAt,
   "calculator": "2026-10-28",
   "capital-gains": "2026-10-27",
-  "dsr": "2026-10-31",
+  "dsr": policyReviewedOn,
+  "isa-tax-savings": policyReviewedOn,
+  "youth-leap-account": policyReviewedOn,
   "ltv": "2026-11-02",
   "cma-interest": "2026-10-22",
   "deposit-interest": "2026-10-24",

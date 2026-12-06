@@ -283,7 +283,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = ctrMeta?.description ?? category.description;
   const url = `https://bluedino.kr${category.basePath}`;
   return {
-    title: fullTitle,
+    title: { absolute: fullTitle },
     description,
     keywords: ctrMeta?.keywords,
     alternates: { canonical: category.basePath },
@@ -385,6 +385,7 @@ export default async function FinanceCategoryPage({ params }: PageProps) {
           <span className="bd-badge">{category.badge}</span>
           <h1 className="bd-title-xl mt-4">{ctrMeta?.h1 ?? category.title}</h1>
           <p className="bd-text-main mt-4">{ctrMeta?.hero ?? category.intro}</p>
+          {["cma", "parking"].includes(category.key) ? <Link href="/topics/cma-parking-cash#interest-comparison" className="bd-button-secondary mt-4">CMA·파킹통장 세후 이자 비교</Link> : null}
           <div className="mt-6 flex flex-wrap gap-3 text-sm text-slate-400">
             <span className="rounded-full border border-slate-700 px-3 py-1">질문 {questions.length}개</span>
             <span className="rounded-full border border-slate-700 px-3 py-1">초보자 질문 정리</span>
@@ -394,7 +395,7 @@ export default async function FinanceCategoryPage({ params }: PageProps) {
 
         {seo && (
           <section className="bd-card bd-card-padding">
-            <h2 className="bd-title-md">{category.shortTitle}을(를) 처음 알아보는 분에게</h2>
+            <h2 className="bd-title-md">{category.shortTitle} 처음 알아볼 때</h2>
             <p className="bd-text-main mt-4">{seo.whyMatters}</p>
           </section>
         )}
@@ -419,7 +420,7 @@ export default async function FinanceCategoryPage({ params }: PageProps) {
         {seo && seo.searchIntents.length > 0 && (
           <ExpandableCard
             title={`${category.shortTitle} 관련해서 자주 검색하는 질문 흐름`}
-            summary="먼저 많이 보는 질문 목록을 본 뒤, 내 상황과 비슷한 검색 의도만 펼쳐보세요."
+            summary="먼저 많이 보는 질문 목록을 본 뒤, 내 상황과 비슷한 질문을 골라 보세요."
             variant="soft"
           >
             <div className="bd-list">
