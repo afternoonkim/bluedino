@@ -32,7 +32,7 @@ function getMatchRule(salaryMan: number): MatchRule | null {
 function calculateMonthlyMatch(monthly: number, salaryMan: number) {
   const rule = getMatchRule(salaryMan);
   if (!rule) return { monthlyMatch: 0, baseMatch: 0, extraMatch: 0, rule: null };
-  const m = Math.min(monthly, MONTHLY_LIMIT);
+  const m = Math.max(0, Math.min(monthly, MONTHLY_LIMIT));
   const baseAmount = Math.min(m, rule.baseLimit);
   const extraAmount = Math.max(0, Math.min(m, MONTHLY_LIMIT) - rule.baseLimit);
   const baseMatch = baseAmount * rule.baseRate;
@@ -47,7 +47,7 @@ export default function YouthLeapClient() {
   const [includeGovtContributionInterest, setIncludeGovtContributionInterest] = useState<boolean>(false);
 
   const result = useMemo(() => {
-    const m = Math.min(monthly, MONTHLY_LIMIT);
+    const m = Math.max(0, Math.min(monthly, MONTHLY_LIMIT));
     const months = YEARS * 12;
     const totalContribution = m * months;
     const match = calculateMonthlyMatch(m, salary);
@@ -81,7 +81,7 @@ export default function YouthLeapClient() {
     <section className="bd-card bd-card-padding">
       <h2 className="bd-title-md">청년도약계좌 기존 가입자 만기 예상 계산기</h2>
       <p className="bd-text-sub mt-3">
-        신규 가입이 종료된 청년도약계좌의 기존 가입자가 월 납입액, 가입 당시 소득 구간, 약정 금리를 기준으로 만기 금액을 가늠해보는 참고용 계산기입니다.
+        2025년 확대 기여금과 현재 입력한 조건이 60개월 동안 같다고 가정해요. 기간별 기여금이나 금리가 달랐다면 이 값은 기존 계좌의 실제 만기액과 다를 수 있어요.
       </p>
 
       <div className="mt-6 grid gap-5 md:grid-cols-3">
@@ -92,9 +92,9 @@ export default function YouthLeapClient() {
         </label>
 
         <label className="block">
-          <span className="text-xs font-semibold text-slate-300">가입 당시 연 소득 (만 원)</span>
+          <span className="text-xs font-semibold text-slate-300">적용된 총급여 (만 원)</span>
           <input type="number" value={salary} onChange={(e) => setSalary(Number(e.target.value) || 0)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-4 py-3 text-base text-white" step={100} min={0} />
-          <span className="mt-2 block text-xs text-slate-400">정부기여금은 가입 당시 개인소득·가구소득 기준 확인 필요</span>
+          <span className="mt-2 block text-xs text-slate-400">매년 유지심사 결과에 따라 기여금이 달라질 수 있어요. 최근 적용된 구간을 입력해 주세요.</span>
         </label>
 
         <label className="block">
@@ -127,7 +127,7 @@ export default function YouthLeapClient() {
       <div className="mt-6 rounded-2xl border border-slate-800 bg-slate-950/40 p-5">
         <div className="text-sm font-semibold text-white">정부기여금 계산 방식</div>
         <p className="mt-2 text-sm leading-6 text-slate-300">
-          {result.rule ? `${result.rule.label} 기준으로 기존 매칭 한도까지는 해당 구간 매칭률을 적용하고, 확대 구간은 3.0%를 적용합니다. 현재 입력값의 월 기여금은 기본 구간 ${fmt(result.baseMatch)}원 + 확대 구간 ${fmt(result.extraMatch)}원 = ${fmt(result.monthlyMatch)}원입니다.` : "총급여 6,000만 원 초과 7,500만 원 이하 구간은 비과세 중심 지원으로 정부기여금이 없을 수 있습니다. 가입 당시 조건을 확인해 주세요."}
+          {result.rule ? `${result.rule.label} 기준으로 기존 매칭 한도까지는 해당 구간 매칭률을 적용하고, 확대 구간은 3.0%를 적용합니다. 현재 입력값의 월 기여금은 기본 구간 ${fmt(result.baseMatch)}원 + 확대 구간 ${fmt(result.extraMatch)}원 = ${fmt(result.monthlyMatch)}원입니다.` : "이 총급여 구간의 예상 정부기여금은 0원입니다. 비과세 요건과 실제 금액은 가입 은행에서 확인하세요."}
         </p>
         <p className="mt-2 text-sm leading-6 text-slate-300">
           같은 월 납입액의 일반 적금(연 {(REGULAR_SAVINGS_RATE * 100).toFixed(1)}%, 이자 15.4% 과세) 5년 만기 예상액은 약 <span className="font-bold text-white">{fmt(result.regularFinal)} 원</span>입니다.
