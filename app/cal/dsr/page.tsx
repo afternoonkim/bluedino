@@ -1,4 +1,4 @@
-import { officialPolicyLinks, policyReviewedLabel, policyReviewedOn } from "@/lib/finance/policyReviews";
+import { officialPolicyLinks } from "@/lib/finance/policyReviews";
 import Script from "next/script";
 import type { Metadata } from "next";
 import CalculatorLandingSection from "../components/CalculatorLandingSection";
@@ -7,6 +7,10 @@ import CalculatorMetaSections from "../components/CalculatorMetaSections";
 import PageTrustFooter from "@/components/trust/PageTrustFooter";
 import { buildCalculatorFaqSchema, getCalculatorLandingData } from "../components/calculatorLandingData";
 import DsrCalculatorClient from "./DsrCalculatorClient";
+
+const dsrPolicyReviewedOn = "2026-12-14";
+const dsrPolicyReviewedLabel = "2026년 12월 14일";
+const dsrH1NoticeUrl = "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156793168";
 
 export const metadata: Metadata = {
   title: "DSR 계산기 | 총부채원리금상환비율 계산 | BlueDino",
@@ -78,14 +82,14 @@ export default function Page() {
       <DsrCalculatorClient />
       <CalculatorMetaSections
         accuracyLevel="참고 시뮬레이션"
-        basisLabel={`공식 안내 확인: ${policyReviewedLabel} · 계산은 입력한 금리 기준`}
-        officialSources={[{ label: "금융위원회 2026년 스트레스 DSR 안내", href: officialPolicyLinks.dsr }, { label: "금융위원회 신용대출 DSR 산정만기 안내", href: "https://fsc.go.kr/no010101/76740" }, { label: "금융위원회 전세대출 DSR 적용 문답", href: "https://www.fsc.go.kr/po020201/85518" }, { label: "금융감독원 금융소비자 정보", href: "https://www.fss.or.kr" }, { label: "취급 금융회사 대출 심사 기준", href: "https://portal.kfb.or.kr" }]}
+        basisLabel={`공식 안내 확인: ${dsrPolicyReviewedLabel} · 계산은 입력한 금리 기준`}
+        officialSources={[{ label: "금융위원회 2027년 상반기 스트레스 DSR 발표(2026년 12월 10일)", href: dsrH1NoticeUrl }, { label: "금융위원회 2026년 스트레스 DSR 안내", href: officialPolicyLinks.dsr }, { label: "금융위원회 신용대출 DSR 산정만기 안내", href: "https://fsc.go.kr/no010101/76740" }, { label: "금융위원회 전세대출 DSR 적용 문답", href: "https://www.fsc.go.kr/po020201/85518" }, { label: "금융감독원 금융소비자 정보", href: "https://www.fss.or.kr" }, { label: "취급 금융회사 대출 심사 기준", href: "https://portal.kfb.or.kr" }]}
         relatedCalculators={[{ label: "LTV 계산기", href: "/cal/ltv", description: "담보가치 기준 대출 가능 금액을 함께 확인할 수 있습니다." }, { label: "주담대 계산기", href: "/cal/mortgage", description: "월 상환액과 DSR 부담을 함께 볼 수 있습니다." }, { label: "대출이자 계산기", href: "/cal/loan-interest", description: "대출 조건별 상환액을 상세히 확인할 수 있습니다." }]}
-        caution="금융위원회 안내상 2026년 12월 31일까지 수도권·규제지역 밖의 주택담보대출에는 2단계 적용 비율을 유지합니다. 이후 신청이라면 새 적용 기준을 확인하세요. 스트레스 금리는 한도 심사용으로 실제 약정 이자에 붙는 금리가 아니며, 이 계산기는 지역·금리 유형별 스트레스 금리나 은행 심사 조건을 자동 적용하지 않습니다."
+        caution="2026년 12월 31일까지 수도권·규제지역 밖 주택담보대출에는 2단계 스트레스 DSR이 적용됩니다. 금융위원회는 2027년 1월 1일부터 6월 30일까지도 이 기준을 유지할 계획이라고 발표했습니다. 2027년 상반기 산정에 쓰는 스트레스 금리는 2026년 12월 말 은행연합회 고시 예정입니다. 스트레스 금리는 대출 한도 심사에만 쓰이며 실제 약정금리에 더해지지 않습니다. 이 계산기는 지역·금리 유형별 스트레스 금리나 금융회사별 심사 기준을 자동 반영하지 않습니다."
       />
       <CalculatorResultSeoNote calculator="dsr" />
       {landingData ? <CalculatorLandingSection data={landingData} /> : null}
-      <PageTrustFooter pageKind="계산기" updatedAt={policyReviewedOn} />
+      <PageTrustFooter pageKind="계산기" updatedAt={dsrPolicyReviewedOn} />
     </>
   );
 }
