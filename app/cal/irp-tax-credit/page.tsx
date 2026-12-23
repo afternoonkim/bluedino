@@ -55,9 +55,13 @@ export default function Page() {
       <Script id="irp-tax-credit-breadcrumb" type="application/ld+json" dangerouslySetInnerHTML={ { __html: JSON.stringify(breadcrumbSchema) } } />
       <IrpTaxCreditClient />
       <div className="bd-container-narrow bd-section">
-        <CalculatorReferenceBox sources={[{ label: "국세청 연금계좌 세액공제 안내", href: "https://www.nts.go.kr" }, { label: "금융감독원 통합연금포털", href: "https://100lifeplan.fss.or.kr" }, { label: "근로복지공단 퇴직연금 안내", href: "https://www.comwel.or.kr" }]} />
+        <section className="bd-card bd-card-padding">
+          <h2 className="bd-title-md">2027년 개정안과 현재 계산 기준</h2>
+          <p className="bd-text-main mt-3">국회예산정책처 2026년 12월 18일 보고서는 청년 퇴직연금계좌 세액공제율 확대 개정안의 국회 의결 내용을 안내합니다. 이 계산기는 2026년 현행 기준이며 개정안은 공포·시행 법령과 세부 적용 요건을 확인하기 전까지 반영하지 않습니다.</p>
+        </section>
+        <CalculatorReferenceBox sources={[{ label: "국세청 연금계좌 세액공제 안내", href: "https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7875&mi=6449" }, { label: "국회예산정책처 2026년 개정세법 심의 결과", href: "https://nabo.go.kr/ko/report/analysisView.do?idx=9610&key=2509090001" }, { label: "금융감독원 통합연금포털", href: "https://100lifeplan.fss.or.kr" }, { label: "근로복지공단 퇴직연금 안내", href: "https://www.comwel.or.kr" }]} />
         <RelatedCalculatorLinks links={[{ label: "연금저축 세액공제 계산기", href: "/cal/pension-tax-credit" }, { label: "연금 수령액 계산기", href: "/cal/pension-payout" }, { label: "연봉 실수령액 간이 계산기", href: "/cal/salary-net" }, { label: "ISA 절세 계산기", href: "/cal/isa-tax-savings" }]} />
-        <PageTrustFooter pageKind="IRP 세액공제 계산기" updatedAt="2026-10-09" />
+        <PageTrustFooter pageKind="IRP 세액공제 계산기" updatedAt="2026-12-23" />
       </div>
     </>
   );
