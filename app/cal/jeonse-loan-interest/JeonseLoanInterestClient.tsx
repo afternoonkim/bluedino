@@ -27,7 +27,7 @@ export default function JeonseLoanInterestClient() {
           <span className="bd-badge">전세대출 이자 계산기</span>
           <h1 className="bd-title-lg mt-4">전세자금대출 월 이자 계산기</h1>
           <p className="bd-text-main mt-4">
-            전세 보증금과 대출 한도, 금리, 계약 기간을 입력하면 매월 부담하는 이자와 총 이자 부담을 확인할 수 있습니다. 전세대출은 보통 만기 일시상환 구조라 매월 이자만 갚는 형태입니다.
+            전세 보증금과 예상 대출금, 금리, 계약 기간을 입력하면 매월 부담하는 이자와 총 이자 부담을 확인할 수 있습니다. 전세대출은 보통 만기 일시상환 구조라 매월 이자만 갚는 형태입니다.
           </p>
         </section>
 
@@ -47,7 +47,7 @@ export default function JeonseLoanInterestClient() {
             </label>
 
             <label className="block">
-              <span className="text-sm font-semibold text-white">대출 한도 (원)</span>
+              <span className="text-sm font-semibold text-white">예상 대출금 (원)</span>
               <input
                 type="number"
                 value={loanAmount}
@@ -56,7 +56,7 @@ export default function JeonseLoanInterestClient() {
                 step={1_000_000}
                 min={0}
               />
-              <span className="mt-2 block text-xs text-slate-400">보통 보증금의 80% 이내</span>
+              <span className="mt-2 block text-xs text-slate-400">임의의 시뮬레이션 금액입니다. 실제 보증·대출 한도는 상품별 확인</span>
             </label>
 
             <label className="block">
@@ -69,7 +69,7 @@ export default function JeonseLoanInterestClient() {
                 step={0.1}
                 min={0}
               />
-              <span className="mt-2 block text-xs text-slate-400">청년 버팀목 약 2%대 / 시중은행 4~5%대</span>
+              <span className="mt-2 block text-xs text-slate-400">실제 안내받은 연 금리 또는 비교할 가정 금리 입력</span>
             </label>
 
             <label className="block">
@@ -101,7 +101,7 @@ export default function JeonseLoanInterestClient() {
               <div className="mt-1 text-xs text-slate-400">{months}개월 누적</div>
             </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-5">
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">대출 비율 (LTV)</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">보증금 대비 대출 비율</div>
               <div className="mt-2 text-2xl font-bold text-white">{result.ratio.toFixed(1)}%</div>
               <div className="mt-1 text-xs text-slate-400">보증금 대비 대출 비율</div>
             </div>
