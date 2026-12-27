@@ -13,26 +13,8 @@ import {
   Wallet,
 } from "lucide-react";
 import CalculatorSeoContent from "../components/CalculatorSeoContent";
+import { calculateSalaryNet, type WithholdingRate } from "@/lib/finance/salaryNet";
 
-
-type WithholdingRate = 80 | 100 | 120;
-
-type DeductionBreakdown = {
-  monthlyGross: number;
-  monthlyTaxable: number;
-  nationalPension: number;
-  healthInsurance: number;
-  longTermCare: number;
-  employmentInsurance: number;
-  incomeTax: number;
-  localIncomeTax: number;
-  totalMonthlyDeduction: number;
-  monthlyNet: number;
-  annualGross: number;
-  annualNet: number;
-  annualDeduction: number;
-  effectiveDeductionRate: number;
-};
 
 type ProjectionRow = {
   annualSalaryLabel: string;
@@ -49,123 +31,6 @@ type ProjectionRow = {
 const numberFormatter = new Intl.NumberFormat("ko-KR");
 const won = (value: number) => `${numberFormatter.format(Math.round(value))}원`;
 const manwon = (value: number) => `${numberFormatter.format(Math.round(value))}만원`;
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
-function calcEarnedIncomeDeduction(totalSalary: number) {
-  if (totalSalary <= 5_000_000) return totalSalary * 0.7;
-  if (totalSalary <= 15_000_000) return 3_500_000 + (totalSalary - 5_000_000) * 0.4;
-  if (totalSalary <= 45_000_000) return 7_500_000 + (totalSalary - 15_000_000) * 0.15;
-  if (totalSalary <= 100_000_000) return 12_000_000 + (totalSalary - 45_000_000) * 0.05;
-  return 14_750_000 + (totalSalary - 100_000_000) * 0.02;
-}
-
-function calcBasicTax(taxBase: number) {
-  if (taxBase <= 14_000_000) return taxBase * 0.06;
-  if (taxBase <= 50_000_000) return 840_000 + (taxBase - 14_000_000) * 0.15;
-  if (taxBase <= 88_000_000) return 6_240_000 + (taxBase - 50_000_000) * 0.24;
-  if (taxBase <= 150_000_000) return 15_360_000 + (taxBase - 88_000_000) * 0.35;
-  if (taxBase <= 300_000_000) return 37_060_000 + (taxBase - 150_000_000) * 0.38;
-  if (taxBase <= 500_000_000) return 94_060_000 + (taxBase - 300_000_000) * 0.4;
-  if (taxBase <= 1_000_000_000) return 174_060_000 + (taxBase - 500_000_000) * 0.42;
-  return 384_060_000 + (taxBase - 1_000_000_000) * 0.45;
-}
-
-function calcTaxCredit(calculatedTax: number, totalSalary: number) {
-  const baseCredit = calculatedTax <= 1_300_000
-    ? calculatedTax * 0.55
-    : 715_000 + (calculatedTax - 1_300_000) * 0.3;
-
-  let limit = 740_000;
-  if (totalSalary > 33_000_000 && totalSalary <= 70_000_000) {
-    limit = Math.max(660_000, 740_000 - (totalSalary - 33_000_000) * 0.008);
-  } else if (totalSalary > 70_000_000 && totalSalary <= 120_000_000) {
-    limit = Math.max(500_000, 660_000 - (totalSalary - 70_000_000) * 0.005);
-  } else if (totalSalary > 120_000_000) {
-    limit = Math.max(200_000, 500_000 - (totalSalary - 120_000_000) * 0.005);
-  }
-
-  return Math.max(0, Math.min(baseCredit, limit));
-}
-
-function calcChildTaxCredit(childCount: number) {
-  if (childCount <= 0) return 0;
-  if (childCount === 1) return 250_000;
-  if (childCount === 2) return 550_000;
-  return 550_000 + (childCount - 2) * 400_000;
-}
-
-function calculateSalaryNet(params: {
-  annualSalaryManwon: number;
-  annualBonusManwon: number;
-  monthlyNonTaxableWon: number;
-  dependentCount: number;
-  childCount: number;
-  withholdingRate: WithholdingRate;
-  excludeEmploymentInsurance: boolean;
-}): DeductionBreakdown {
-  const annualSalary = Math.max(0, params.annualSalaryManwon) * 10_000;
-  const annualBonus = Math.max(0, params.annualBonusManwon) * 10_000;
-  const annualGross = annualSalary + annualBonus;
-
-  const monthlyGross = annualGross / 12;
-  const annualNonTaxable = Math.max(0, params.monthlyNonTaxableWon) * 12;
-  const monthlyTaxable = Math.max(0, monthlyGross - params.monthlyNonTaxableWon);
-
-  // 2026.7.~2027.6. 국민연금 기준소득월액 41만~659만 원 (근로자 4.75%)
-  // 급여가 없는 입력에서는 가입자 보험료를 임의로 발생시키지 않습니다.
-  const pensionBase = monthlyTaxable > 0 ? clamp(monthlyTaxable, 410_000, 6_590_000) : 0;
-  const nationalPension = pensionBase * 0.0475;
-  const healthInsurance = monthlyTaxable * 0.03595;
-  const longTermCare = healthInsurance * 0.1314;
-  const employmentInsurance = params.excludeEmploymentInsurance ? 0 : monthlyTaxable * 0.009;
-
-  const annualEarnedIncomeDeduction = calcEarnedIncomeDeduction(annualGross);
-  const humanDeduction = Math.max(1, params.dependentCount) * 1_500_000;
-  const pensionInsuranceAnnual = nationalPension * 12;
-  const specialDeduction = healthInsurance * 12 + longTermCare * 12 + employmentInsurance * 12 + pensionInsuranceAnnual;
-
-  const taxBase = Math.max(
-    0,
-    annualGross - annualNonTaxable - annualEarnedIncomeDeduction - humanDeduction - specialDeduction,
-  );
-
-  const calculatedTax = calcBasicTax(taxBase);
-  const taxCredit = calcTaxCredit(calculatedTax, annualGross);
-  const childTaxCredit = calcChildTaxCredit(params.childCount);
-  const annualIncomeTaxBeforeRate = Math.max(0, calculatedTax - taxCredit - childTaxCredit);
-  const annualIncomeTax = annualIncomeTaxBeforeRate * (params.withholdingRate / 100);
-  const annualLocalIncomeTax = annualIncomeTax * 0.1;
-
-  const incomeTax = annualIncomeTax / 12;
-  const localIncomeTax = annualLocalIncomeTax / 12;
-
-  const totalMonthlyDeduction =
-    nationalPension + healthInsurance + longTermCare + employmentInsurance + incomeTax + localIncomeTax;
-  const monthlyNet = Math.max(0, monthlyGross - totalMonthlyDeduction);
-  const annualNet = monthlyNet * 12;
-  const annualDeduction = annualGross - annualNet;
-  const effectiveDeductionRate = annualGross > 0 ? (annualDeduction / annualGross) * 100 : 0;
-
-  return {
-    monthlyGross,
-    monthlyTaxable,
-    nationalPension,
-    healthInsurance,
-    longTermCare,
-    employmentInsurance,
-    incomeTax,
-    localIncomeTax,
-    totalMonthlyDeduction,
-    monthlyNet,
-    annualGross,
-    annualNet,
-    annualDeduction,
-    effectiveDeductionRate,
-  };
-}
 
 function buildProjectionRows(base: {
   annualBonusManwon: number;
@@ -325,7 +190,7 @@ export default function SalaryNetCalculatorPage() {
         <div className="mb-6 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5 text-sm leading-7 text-amber-50/90">
           <p className="font-semibold text-amber-100">계산 기준: 2026년 7월~2027년 6월 국민연금 상·하한액 및 2026년 보험료율</p>
           <p className="mt-1">국민연금은 회사가 신고한 기준소득월액으로 부과되므로 현재 월급으로 단순 추정한 금액과 다를 수 있습니다. 실제 보험료와 원천징수세액은 급여명세서에서 확인하세요.</p>
-          <p className="mt-2">월급과 상여금은 12개월로 나눈 평균값이며, 이 계산기는 국세청 근로소득 간이세액표를 직접 조회하지 않습니다. 상여금 지급월과 연말정산 결과는 별도로 확인하세요.</p>
+          <p className="mt-2">월급과 상여금은 12개월로 나눈 평균값입니다. 소득공제와 근로소득세액공제에는 비과세액을 뺀 총급여를 적용하며, 국세청 간이세액표를 직접 조회하지 않습니다. 상여금 지급월과 연말정산 결과는 별도로 확인하세요.</p>
         </div>
 
         <div className="mb-6 rounded-2xl border border-slate-800 bg-slate-900/95 p-5">
@@ -398,10 +263,14 @@ export default function SalaryNetCalculatorPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-slate-300">기본공제 인원</span>
+                    <span className="mb-2 block text-sm font-semibold text-slate-300">기본공제 인원(본인 포함)</span>
                     <select
                       value={dependentCount}
-                      onChange={(e) => setDependentCount(Number(e.target.value))}
+                      onChange={(e) => {
+                        const count = Number(e.target.value);
+                        setDependentCount(count);
+                        setChildCount((previous) => Math.min(previous, count - 1));
+                      }}
                       className="w-full rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm font-semibold text-white outline-none transition focus:border-cyan-400 focus:bg-slate-900/95"
                     >
                       {[1, 2, 3, 4, 5, 6].map((count) => (
@@ -413,13 +282,13 @@ export default function SalaryNetCalculatorPage() {
                   </label>
 
                   <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-slate-300">8~20세 자녀 수</span>
+                    <span className="mb-2 block text-sm font-semibold text-slate-300">자녀세액공제 대상 수</span>
                     <select
                       value={childCount}
                       onChange={(e) => setChildCount(Number(e.target.value))}
                       className="w-full rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm font-semibold text-white outline-none transition focus:border-cyan-400 focus:bg-slate-900/95"
                     >
-                      {[0, 1, 2, 3, 4].map((count) => (
+                      {[0, 1, 2, 3, 4, 5].filter((count) => count < dependentCount).map((count) => (
                         <option key={count} value={count}>
                           {count}명
                         </option>
@@ -427,6 +296,7 @@ export default function SalaryNetCalculatorPage() {
                     </select>
                   </label>
                 </div>
+                <p className="text-xs leading-5 text-slate-400">2026년 귀속 자녀세액공제는 기본공제 대상 중 9세 이상(경과규정)입니다. 2017년생은 별도 경과규정으로 제외되므로 확인하세요. 출산·입양 추가공제 등은 이 계산에서 제외됩니다.</p>
 
                 <div>
                   <span className="mb-2 block text-sm font-semibold text-slate-300">원천징수 비율</span>

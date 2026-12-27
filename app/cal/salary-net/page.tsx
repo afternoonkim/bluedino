@@ -90,9 +90,9 @@ export default function Page() {
           { label: "IRP 세액공제 계산기", href: "/cal/irp-tax-credit", description: "연말정산 절세 가능 금액을 함께 점검할 수 있습니다." },
           { label: "연금저축 세액공제 계산기", href: "/cal/pension-tax-credit", description: "연금계좌 납입액에 따른 세액공제 효과를 확인할 수 있습니다." },
         ]} />
-        <CalculatorReferenceBox sources={[{ label: "국세청 근로소득세 안내", href: "https://www.nts.go.kr" }, { label: "국민건강보험공단 2026년 보험료율", href: "https://edi.nhis.or.kr/portal/images/popup/20251204_pop01longdesc.html" }, { label: "국민연금공단 2026년 기준소득월액 안내", href: "https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0038M0.do?menuId=MN24001113" }, { label: "근로복지공단 고용보험료 안내", href: "https://www.comwel.or.kr" }]} />
+        <CalculatorReferenceBox sources={[{ label: "국세청 근로소득공제 안내", href: "https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7871&mi=6595" }, { label: "국가법령정보센터 소득세법 제59조", href: "https://www.law.go.kr/LSW/lsLinkProc.do?efYd=20261008&joNo=005900&lsNm=%EC%86%8C%EB%93%9D%EC%84%B8%EB%B2%95&mode=11" }, { label: "국세청 2026년 귀속 연말정산 안내", href: "https://d.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=2201&nttSn=1356780" }, { label: "국민건강보험공단 2026년 보험료율", href: "https://edi.nhis.or.kr/portal/images/popup/20251204_pop01longdesc.html" }, { label: "국민연금공단 2026년 기준소득월액 안내", href: "https://www.nps.or.kr/pnsinfo/ntpsklg/getOHAF0038M0.do?menuId=MN24001113" }, { label: "근로복지공단 고용보험료 안내", href: "https://www.comwel.or.kr" }]} />
       </div>
-      <PageTrustFooter pageKind="계산기" updatedAt="2026-10-25" />
+      <PageTrustFooter pageKind="계산기" updatedAt="2026-12-27" />
     </>
   );
 }

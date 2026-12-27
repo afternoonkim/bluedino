@@ -28,7 +28,7 @@ const CALCULATOR_UPDATED_AT: Record<string, string> = {
   "ltv": "2026-11-02",
   "cma-interest": "2026-10-22",
   "deposit-interest": "2026-10-24",
-  "salary-net": "2026-10-25",
+  "salary-net": "2026-12-27",
   "retirement-tax": "2026-10-26",
   "parking-account": "2026-11-03",
   "installment-savings": "2026-10-22",

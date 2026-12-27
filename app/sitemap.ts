@@ -31,7 +31,7 @@ const STATIC_ROUTE_UPDATED_AT: Record<string, string> = {
   "/info": "2026-05-17",
   "/topics": "2026-07-05",
   "/cal/capital-gains": "2026-10-27",
-  "/cal/salary-net": "2026-10-25",
+  "/cal/salary-net": "2026-12-27",
   "/cal/retirement-tax": "2026-10-26",
   "/cal/loan-refinance-saving": "2026-10-29",
   "/cal/fire": "2026-10-11",
