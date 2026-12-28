@@ -38,22 +38,24 @@ export default function IsaTaxSavingsClient() {
             이자·배당 등 과세 대상 순이익을 기준으로 일반 계좌(15.4%)와 ISA(비과세 한도 초과분 9.9%)의 예상 세금을 비교합니다. 국내 상장주식 매매차익은 일반 계좌에서도 원칙적으로 비과세이므로 입력에서 제외하세요.
           </p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-slate-300">
-            <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-cyan-200">정확도: 제도 기준 반영</span>
-            <span className="rounded-full border border-slate-700 bg-slate-950/60 px-3 py-1">기준: 2026년 10월 ISA 과세 안내</span>
+            <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-cyan-200">일반 ISA 전용 (일반형·서민형)</span>
+            <span className="rounded-full border border-slate-700 bg-slate-950/60 px-3 py-1">기준: 2026년 현행 일반 ISA</span>
           </div>
         </section>
 
         <section className="bd-card bd-card-padding">
           <h2 className="bd-title-md">입력</h2>
+          <p className="bd-text-sub mt-2 font-semibold">일반 ISA 전용 — 생산적금융 ISA는 제외합니다.</p>
           <div className="mt-6 space-y-5">
             <label className="block">
               <span className="text-sm font-semibold text-white">ISA 유형</span>
-              <div className="mt-2 flex gap-3">
+              <div className="mt-2 flex flex-wrap gap-3" role="group" aria-label="일반 ISA 유형">
                 {(["general", "light"] as IsaType[]).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setIsaType(t)}
+                    aria-pressed={isaType === t}
                     className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                       isaType === t
                         ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-200"
@@ -85,6 +87,7 @@ export default function IsaTaxSavingsClient() {
 
         <section className="bd-card-soft bd-card-padding">
           <h2 className="bd-title-md">결과 비교</h2>
+          <p className="bd-text-sub mt-2">일반 ISA(일반형·서민형) 기준 예상 세금</p>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-5">
               <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">일반 계좌 예상 세금 (15.4%)</div>
