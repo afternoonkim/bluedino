@@ -1114,7 +1114,7 @@ export const guideArticles: Record<string, GuideArticle> = {
       }
     ],
     publishedAt: "2025-04-02",
-    updatedAt: "2026-12-23",
+    updatedAt: "2027-01-01",
     author: "BlueDino 편집팀",
     longContent: [
       { type: "heading", text: "ISA가 왜 만들어졌나" },
@@ -1142,7 +1142,7 @@ export const guideArticles: Record<string, GuideArticle> = {
       { type: "heading", text: "연금계좌 전환 특례" },
       { type: "paragraph", text: "현행 기준으로 ISA 만기자금을 만기 후 60일 이내 연금저축 또는 IRP로 전환하면 전환금액의 10%, 최대 300만 원만큼 세액공제 대상 납입한도가 추가됩니다. 300만 원 자체가 환급액은 아니며, 여기에 소득별 공제율을 적용합니다. 연금저축 단독 한도 600만 원, 퇴직연금 합산 한도 900만 원과 별도로 봅니다." },
       { type: "heading", text: "2027년 생산적금융 ISA 신설" },
-      { type: "paragraph", text: "2026년 12월 22일 공포된 조세특례제한법(법률 제22152호) 제91조의29는 국내 자산 투자 중심의 생산적금융 ISA를 신설하며 2027년 1월 1일 시행 예정입니다. 일반 ISA와 별도 제도이므로 실제 상품 출시 일정과 시행령에 따른 세부 가입 요건을 확인해야 합니다. 지금 일반 ISA의 세율과 한도를 바꾸어 계산하지 않습니다." },
+      { type: "paragraph", text: "2026년 12월 22일 공포된 조세특례제한법(법률 제22152호) 제91조의29는 국내 자산 투자 중심의 생산적금융 ISA를 신설하며 2027년 1월 1일 시행되었습니다. 일반 ISA와 별도 제도이므로 실제 상품 출시 일정과 시행령에 따른 세부 가입 요건을 확인해야 합니다. 지금 일반 ISA의 세율과 한도를 바꾸어 계산하지 않습니다." },
       { type: "heading", text: "실행 순서 제안" },
       {
         type: "list",
@@ -1157,7 +1157,7 @@ export const guideArticles: Record<string, GuideArticle> = {
     sources: [
       { label: "국가법령정보센터 — 조세특례제한법 제91조의18", href: "https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1033946195" },
       { label: "국세청 — 연금계좌 세액공제", href: "https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7875&mi=6449" },
-      { label: "국가법령정보센터 — 생산적금융 ISA 신설 조문(2027년 시행 예정)", href: "https://www.law.go.kr/법령/조세특례제한법/(20270101,22152,20261222)/제91조의29" },
+      { label: "국가법령정보센터 — 생산적금융 ISA 신설 조문(2027년 1월 1일 시행)", href: "https://www.law.go.kr/법령/조세특례제한법/(20270101,22152,20261222)/제91조의29" },
       { label: "국회예산정책처 — 2026년 개정세법 심의 결과", href: "https://nabo.go.kr/ko/report/analysisView.do?idx=9610&key=2509090001" },
       { label: "국세청 — ISA 세제 안내", href: "https://www.nts.go.kr/" },
       { label: "금융위원회 — ISA 제도 안내", href: "https://www.fsc.go.kr/" },
