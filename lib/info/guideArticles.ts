@@ -2848,6 +2848,18 @@ export const guideArticles: Record<string, GuideArticle> = {
           "보육수당: 2026년 1월 1일 기준 6세 이하 자녀 한 명당 월 20만 원의 비과세 한도를 적용합니다. 회사에서 실제 지급하는 해당 수당에 관한 기준으로, 별도의 지원금 지급을 의미하지 않습니다."
         ]
       },
+      { type: "heading", text: "2027년 1월 간소화 자료 확인 일정" },
+      { type: "paragraph", text: "국세청 2026년 12월 16일 및 28일 안내에 따른 2026년 귀속 연말정산 일정입니다. 회사가 일괄제공 서비스를 이용하는지 확인하고, 다음 날짜에 맞춰 자료를 준비하세요." },
+      {
+        type: "list",
+        items: [
+          "1월 14일: 일괄제공을 이용하는 회사의 근로자 명단 등록 기한.",
+          "1월 15일: 간소화 서비스 개통 예정. 1월 17일까지 조회되지 않는 의료비 신고센터 운영 예정.",
+          "1월 19일: 일괄제공에 참여하는 근로자 자료제공 동의 기한.",
+          "1월 20일: 일괄제공 참여 회사의 자료 수령 시작. 추가 제출자료가 반영된 최종자료는 1월 22일부터 내려받을 수 있습니다."
+        ]
+      },
+      { type: "paragraph", text: "일괄제공을 이용하지 않는 회사의 근로자는 홈택스에서 자료를 내려받아 회사에 직접 제출합니다. 누락 자료와 공제요건을 확인하고, 회사별 제출 마감일을 따르세요." },
       { type: "heading", text: "연말정산 전 확인할 다섯 단계" },
       {
         type: "list",
@@ -2860,9 +2872,9 @@ export const guideArticles: Record<string, GuideArticle> = {
         ]
       }
     ],
-    "sources": [{ "label": "국가법령정보센터 — 소득세법 제59조의3", "href": "https://www.law.go.kr/lsLinkProc.do?efYd=20260421&joNo=0059030&lsClsCd=A&lsNm=%EC%86%8C%EB%93%9D%EC%84%B8%EB%B2%95&mode=11" }, { "label": "국세청 — 연금계좌 세액공제 안내", "href": "https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7875&mi=6449" }, { "label": "국세청 — 2026년 귀속 연말정산 안내(12월 16일)", "href": "https://d.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=2201&nttSn=1356780" }],
+    "sources": [{ "label": "국가법령정보센터 — 소득세법 제59조의3", "href": "https://www.law.go.kr/lsLinkProc.do?efYd=20260421&joNo=0059030&lsClsCd=A&lsNm=%EC%86%8C%EB%93%9D%EC%84%B8%EB%B2%95&mode=11" }, { "label": "국세청 — 연금계좌 세액공제 안내", "href": "https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?cntntsId=7875&mi=6449" }, { "label": "국세청 — 2026년 귀속 연말정산 안내(12월 16일)", "href": "https://d.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=2201&nttSn=1356780" }, { "label": "국세청 — 2026년 귀속 연말정산 주요 일정(12월 28일)", "href": "https://sc.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=2201&nttSn=1356941" }],
     "publishedAt": "2026-04-27",
-    "updatedAt": "2026-12-27"
+    "updatedAt": "2026-12-31"
   },
   "mortgage-refinancing-when": {
     "slug": "mortgage-refinancing-when",
