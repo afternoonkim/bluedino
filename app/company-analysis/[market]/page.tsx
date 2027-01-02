@@ -161,6 +161,31 @@ export default async function CompanyAnalysisMarketPage({ params }: PageProps) {
             </div>
           </section>
 
+          {market.key === "korea" ? (
+            <section className="bd-card-soft bd-card-padding">
+              <h2 className="bd-title-md">2027년부터 영업이익 비교 기준을 확인하세요</h2>
+              <p className="bd-text-main mt-4">
+                K-IFRS 제1118호는 2027년 1월 1일 이후 시작하는 회계연도부터 적용됩니다(2026년 조기 적용 가능).
+                새 손익계산서는 영업·투자·재무 등의 범주를 구분하므로, 같은 회사라도 기존 영업이익과 새 기준 영업이익의 범위가 달라질 수 있습니다.
+                국내 적용 기준은 종전 방식으로 계산한 영업손익도 주석에서 확인할 수 있도록 규정합니다.
+              </p>
+              <div className="bd-list mt-4">
+                <div className="bd-list-item">분기·사업보고서에서 적용 회계기준과 전년 비교 수치의 재작성 여부를 확인하세요.</div>
+                <div className="bd-list-item">성장률이나 영업이익률을 계산할 때는 동일 기준의 이익을 사용하고, 단순 기준 변경을 실적 개선으로 해석하지 마세요.</div>
+                <div className="bd-list-item">은행·보험 등 주요 사업이 투자·금융인 회사는 영업범주 분류가 일반 제조업과 다를 수 있습니다.</div>
+              </div>
+              <p className="bd-text-sub mt-4">
+                <a className="text-cyan-200 underline underline-offset-4" href="https://fsc.go.kr/no010101/85886" target="_blank" rel="noopener noreferrer">
+                  금융위원회 K-IFRS 제1118호 제정 안내(2025.12.18.)
+                </a>
+                {" · "}
+                <a className="text-cyan-200 underline underline-offset-4" href="https://www.ifrs.org/issued-standards/list-of-standards/ifrs-18-presentation-and-disclosure-in-financial-statements/" target="_blank" rel="noopener noreferrer">
+                  IFRS 18 공식 기준
+                </a>
+              </p>
+            </section>
+          ) : null}
+
           <AdFitAd variant="middle" label="본문 중간 스폰서 배너" className="rounded-2xl border border-white/5 bg-slate-950/20 py-4" />
 
           {visibleArticles.length > 0 ? (
